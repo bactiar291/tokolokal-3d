@@ -4,7 +4,7 @@ A fictional Indonesian marketplace landing page. The hero is a cardboard parcel
 built at runtime in Three.js, and the whole packing-to-delivery sequence is
 scrubbed by scroll position rather than played on a timer.
 
-**[Live demo →](https://ganti-setelah-deploy.pages.dev)**
+**[Live demo →](https://bactiar291.github.io/tokolokal-3d/)**
 
 ![Hero](preview/final_hero.jpg)
 
