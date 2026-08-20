@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Prototipe UI marketplace dengan hero 3D WebGL yang digerakkan scroll. Three.js, satu file HTML, tanpa framework.">
+<title>Tokolokal — marketplace toko kecil Indonesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --biru:#1257d6;        /* brand accent */
+  --biru-dk:#0e42a8;
+  --biru-soft:#eef3ff;
+  --biru-lt:#5b9bff;
+  --ink:#1b1b1f;
+  --ink-2:#4a4a52;
+  --ink-3:#84848f;
+  --line:#e8e8ed;
+  --paper:#ffffff;
+  --wash:#f6f6f8;
+  --hijau:#1a9d5c;
+  --kuning:#ffb703;
+  --r:10px;
+  --nav-h:60px;
+}
+html{scroll-behavior:auto}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+  background:var(--wash);color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* ============ HEADER ============ */
+.top{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  background:var(--biru);
+  transition:box-shadow .25s ease;
+}
+.top.stuck{box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.top-in{display:flex;align-items:center;gap:12px;height:var(--nav-h)}
+.logo{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.logo-mark{
+  width:30px;height:30px;border-radius:8px;background:#fff;
+  display:grid;place-items:center;flex-shrink:0;
+}
+.logo-mark svg{width:18px;height:18px}
+.logo-txt{color:#fff;font-weight:800;font-size:17px;letter-spacing:-.4px}
+.search{
+  flex:1;background:#fff;border-radius:6px;display:flex;align-items:center;
+  padding:0 4px 0 12px;height:38px;min-width:0;
+}
+.search input{
+  flex:1;border:0;outline:0;font-size:13.5px;font-family:inherit;
+  color:var(--ink);min-width:0;background:none;
+}
+.search input::placeholder{color:var(--ink-3)}
+.search-btn{
+  background:var(--biru);width:52px;height:30px;border-radius:4px;
+  display:grid;place-items:center;flex-shrink:0;
+}
+.search-btn svg{width:16px;height:16px;stroke:#fff}
+.top-ico{display:flex;align-items:center;gap:16px;flex-shrink:0}
+.top-ico button{position:relative;display:grid;place-items:center;width:26px;height:26px}
+.top-ico svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7}
+.badge{
+  position:absolute;top:-2px;right:-6px;background:#fff;color:var(--biru);
+  font-size:9.5px;font-weight:800;min-width:16px;height:16px;border-radius:9px;
+  display:grid;place-items:center;padding:0 4px;border:1.5px solid var(--biru);
+}
+.hints{display:flex;gap:14px;padding-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.hints::-webkit-scrollbar{display:none}
+.hints a{color:rgba(255,255,255,.9);font-size:11.5px;white-space:nowrap;font-weight:500}
+@media(max-width:720px){
+  .hints{display:none}.top-in{height:54px;gap:9px}:root{--nav-h:54px}
+  .logo-txt{display:none}
+  .search{padding:0 3px 0 10px;height:34px}
+  .search-btn{width:34px;height:28px}
+  .top-ico{gap:13px}
+}
+
+/* ============ 3D HERO ============ */
+.hero{
+  position:relative;height:230vh;background:linear-gradient(180deg,#f3f7ff 0%,#ffffff 62%,var(--wash) 100%);
+}
+#gl{position:sticky;top:0;height:100vh;width:100%;display:block}
+.hero-copy{
+  position:sticky;top:0;margin-top:-100vh;height:100vh;
+  display:flex;flex-direction:column;justify-content:center;
+  padding-top:var(--nav-h);
+  pointer-events:none;z-index:3;
+  will-change:opacity;
+}
+.hero-copy .wrap{width:100%}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:7px;background:#fff;
+  border:1px solid var(--line);padding:6px 12px;border-radius:100px;
+  font-size:11.5px;font-weight:700;color:var(--biru);margin-bottom:18px;
+  box-shadow:0 2px 10px rgba(27,27,31,.05);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--hijau);
+  box-shadow:0 0 0 3px rgba(26,157,92,.18)}
+h1{
+  font-size:clamp(34px,6.2vw,66px);line-height:1.04;letter-spacing:clamp(-2.4px,-.036em,-.9px);
+  font-weight:800;max-width:15ch;
+}
+h1 em{font-style:normal;color:var(--biru)}
+.sub{
+  margin-top:18px;font-size:clamp(14px,1.6vw,17px);color:var(--ink-2);
+  max-width:38ch;line-height:1.55;
+}
+.cta{display:flex;gap:10px;margin-top:26px;pointer-events:auto;flex-wrap:wrap}
+.btn{
+  height:46px;padding:0 24px;border-radius:8px;font-weight:700;font-size:14px;
+  display:inline-flex;align-items:center;gap:8px;transition:transform .15s,box-shadow .2s,background .2s;
+}
+.btn:active{transform:translateY(1px)}
+.btn-1{background:var(--biru);color:#fff;box-shadow:0 6px 18px rgba(18,87,214,.28)}
+.btn-1:hover{background:var(--biru-dk)}
+.btn-2{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-2:hover{border-color:var(--ink-3)}
+.scroll-tip{
+  position:absolute;bottom:150px;right:40px;text-align:center;
+  font-size:10px;color:var(--ink-3);font-weight:700;letter-spacing:1.6px;
+  writing-mode:vertical-rl;
+  z-index:3;transition:opacity .3s;
+}
+.scroll-tip span{display:block;width:1px;height:34px;background:var(--line);margin:10px auto 0;
+  position:relative;overflow:hidden}
+.scroll-tip span::after{content:"";position:absolute;inset:0;background:var(--biru);
+  animation:sd 1.7s ease-in-out infinite}
+@keyframes sd{0%{transform:translateY(-100%)}60%,100%{transform:translateY(100%)}}
+.hero-ui{
+  position:sticky;top:0;margin-top:-100vh;height:100vh;
+  pointer-events:none;z-index:4;
+}
+.stage-label{
+  position:absolute;bottom:0;left:0;right:0;z-index:3;pointer-events:none;
+  padding:20px 0 30px;
+  background:linear-gradient(to top,#ffffff 58%,rgba(255,255,255,0));
+}
+.stage-label .wrap{display:flex;gap:0;border-top:1px solid var(--line)}
+.stg{flex:1;padding:14px 0 0;position:relative}
+.stg b{font-size:12.5px;font-weight:700;display:block;letter-spacing:-.2px}
+.stg i{font-style:normal;font-size:11px;color:var(--ink-3);display:block;margin-top:2px}
+.stg::before{content:"";position:absolute;top:-1px;left:0;width:100%;height:2px;
+  background:var(--biru);transform:scaleX(0);transform-origin:left;transition:transform .45s ease}
+.stg.on::before{transform:scaleX(1)}
+.stg{opacity:.42;transition:opacity .35s}
+.stg.on{opacity:1}
+@media(max-width:720px){
+  .hero{height:200vh}
+  .stage-label{display:none}
+  h1{letter-spacing:-1.1px;max-width:19ch}
+  .sub{letter-spacing:-.1px}
+}
+
+/* ============ CATEGORY STRIP ============ */
+.sect{padding:44px 0}
+.sect-h{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:16px}
+.sect-h h2{font-size:20px;letter-spacing:-.6px;font-weight:800}
+.sect-h p{font-size:13px;color:var(--ink-3);margin-top:3px}
+.sect-h a{font-size:12.5px;font-weight:700;color:var(--biru);white-space:nowrap}
+.card{background:#fff;border-radius:var(--r);border:1px solid var(--line)}
+
+.cats{display:grid;grid-template-columns:repeat(8,1fr);gap:0;padding:8px 0;overflow:hidden}
+.cat{
+  padding:16px 6px;text-align:center;border-right:1px solid var(--line);
+  transition:background .18s;cursor:pointer;
+}
+.cat:last-child{border-right:0}
+.cat:hover{background:var(--biru-soft)}
+.cat-ic{
+  width:44px;height:44px;margin:0 auto 8px;border-radius:50%;
+  background:var(--wash);display:grid;place-items:center;transition:transform .2s
+}
+.cat:hover .cat-ic{transform:translateY(-3px)}
+.cat-ic svg{width:22px;height:22px;stroke:var(--biru);fill:none;stroke-width:1.6}
+.cat span{font-size:11.5px;font-weight:600;color:var(--ink-2);line-height:1.3;display:block}
+@media(max-width:900px){.cats{grid-template-columns:repeat(4,1fr)}
+  .cat:nth-child(4n){border-right:0}
+  .cat:nth-child(-n+4){border-bottom:1px solid var(--line)}}
+
+/* ============ FLASH SALE ============ */
+.flash{background:#fff;border-radius:var(--r);border:1px solid var(--line);overflow:hidden}
+.flash-top{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+}
+.flash-ttl{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;letter-spacing:-.3px}
+.flash-ttl svg{width:19px;height:19px;fill:var(--biru)}
+.clock{display:flex;align-items:center;gap:5px;margin-left:auto}
+.clock small{font-size:11px;color:var(--ink-3);font-weight:600;margin-right:3px}
+.tick{
+  background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;
+  min-width:26px;height:24px;border-radius:4px;display:grid;place-items:center;
+  font-variant-numeric:tabular-nums;
+}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.grid.g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.grid,.grid.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.grid,.grid.g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* PRODUCT CARD */
+.p{
+  border-right:1px solid var(--line);padding:10px;position:relative;min-width:0;
+  transition:box-shadow .2s,transform .2s,z-index 0s;background:#fff;cursor:pointer;
+}
+.p:hover{box-shadow:0 8px 26px rgba(27,27,31,.12);transform:translateY(-2px);z-index:5}
+.p:last-child{border-right:0}
+.grid.g5 .p{border:1px solid var(--line);border-radius:var(--r)}
+.p-img{
+  position:relative;aspect-ratio:1;background:var(--wash);border-radius:6px;
+  overflow:hidden;margin-bottom:9px;
+}
+.p-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.p:hover .p-img img{transform:scale(1.07)}
+.disc{
+  position:absolute;top:0;right:0;background:var(--biru-soft);color:var(--biru-dk);
+  font-size:11px;font-weight:800;padding:3px 6px;border-bottom-left-radius:6px;
+}
+.tag-cod{
+  position:absolute;bottom:5px;left:5px;background:rgba(255,255,255,.94);
+  font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:3px;color:var(--hijau);
+  border:1px solid rgba(26,157,92,.25)
+}
+.p-nm{
+  font-size:12.5px;line-height:1.4;color:var(--ink-2);height:35px;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:5px;
+}
+.p-pr{color:var(--biru);font-weight:800;font-size:15px;letter-spacing:-.3px}
+.p-was{font-size:11px;color:var(--ink-3);text-decoration:line-through;margin-left:5px;font-weight:500}
+.p-bar{height:5px;background:var(--wash);border-radius:100px;margin:7px 0 4px;overflow:hidden}
+.p-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--biru-lt),var(--biru));border-radius:100px}
+.p-meta{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-3);font-weight:500}
+.p-meta svg{width:11px;height:11px;fill:var(--kuning)}
+.p-loc{display:flex;align-items:center;gap:3px;margin-top:4px;font-size:10.5px;color:var(--ink-3)}
+.p-loc svg{width:11px;height:11px;stroke:var(--ink-3);fill:none;stroke-width:1.8}
+
+/* ============ SELLER ROW ============ */
+.sellers{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:860px){.sellers{grid-template-columns:1fr}}
+@media(max-width:520px){.sellers{grid-template-columns:1fr}}
+.slr{padding:14px;display:flex;gap:11px;align-items:center;transition:border-color .2s}
+.slr>span:nth-child(2){min-width:0;flex:1}
+.slr:hover{border-color:var(--biru)}
+.slr-av{width:46px;height:46px;border-radius:50%;background:var(--wash);flex-shrink:0;overflow:hidden}
+.slr-av img{width:100%;height:100%;object-fit:cover}
+.slr b{font-size:13px;display:flex;align-items:center;gap:5px;letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slr b svg{width:13px;height:13px;fill:var(--biru);flex-shrink:0}
+.slr i{font-style:normal;font-size:11.5px;color:var(--ink-3);display:block;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slr-go{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--biru);white-space:nowrap}
+
+/* ============ TRUST BAND ============ */
+.band{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band-in{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.tr{padding:26px 20px;border-right:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.tr:last-child{border-right:0}
+.tr svg{width:22px;height:22px;stroke:var(--biru);fill:none;stroke-width:1.6;flex-shrink:0;margin-top:2px}
+.tr b{font-size:13px;display:block;letter-spacing:-.2px}
+.tr p{font-size:11.5px;color:var(--ink-3);margin-top:3px;line-height:1.5}
+@media(max-width:860px){.band-in{grid-template-columns:repeat(2,1fr)}
+  .tr:nth-child(2n){border-right:0}.tr:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+
+/* ============ FOOTER ============ */
+footer{background:#fff;border-top:1px solid var(--line);padding:40px 0 0;margin-top:44px}
+.f-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:32px;padding-bottom:32px}
+@media(max-width:820px){.f-grid{grid-template-columns:1fr 1fr;gap:26px}}
+.f-brand .logo-mark{background:var(--biru)}
+.f-brand .logo-mark svg{stroke:#fff}
+.f-brand .logo-txt{color:var(--ink)}
+.f-brand p{font-size:12.5px;color:var(--ink-3);line-height:1.65;margin-top:12px;max-width:34ch}
+.f-col h4{font-size:12px;font-weight:800;margin-bottom:12px;letter-spacing:.2px}
+.f-col a{display:block;font-size:12.5px;color:var(--ink-3);padding:4px 0;transition:color .15s}
+.f-col a:hover{color:var(--biru)}
+.f-btm{border-top:1px solid var(--line);padding:16px 0;display:flex;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3)}
+
+/* ============ MOBILE TABBAR ============ */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:70;background:#fff;
+  border-top:1px solid var(--line);display:none;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbar-in{display:grid;grid-template-columns:repeat(4,1fr)}
+.tb{padding:8px 0 7px;display:grid;place-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--ink-3)}
+.tb svg{width:21px;height:21px;stroke:var(--ink-3);fill:none;stroke-width:1.7}
+.tb.on{color:var(--biru)}.tb.on svg{stroke:var(--biru)}
+@media(max-width:720px){.tabbar{display:block}body{padding-bottom:56px}}
+
+/* ============ TOAST ============ */
+#toast{
+  position:fixed;left:50%;bottom:78px;transform:translate(-50%,20px);z-index:99;
+  background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;
+  padding:11px 18px;border-radius:100px;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* reveal on scroll */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <div class="top-in">
+      <a class="logo" href="#">
+        <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#1257d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.4 12.2a2 2 0 01-2 1.8H7.4a2 2 0 01-2-1.8z"/><path d="M8.5 7V5.5a3.5 3.5 0 017 0V7"/></svg></span>
+        <span class="logo-txt">tokolokal</span>
+      </a>
+      <form class="search" onsubmit="return toast('Pencariannya belum disambungin ke apa-apa')">
+        <input type="search" placeholder="Cari barang atau toko" aria-label="Cari produk">
+        <button class="search-btn" type="submit" aria-label="Cari"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      </form>
+      <nav class="top-ico">
+        <button aria-label="Keranjang" onclick="toast('Keranjang: 3 barang')"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.4 12.2a2 2 0 01-2 1.8H7.4a2 2 0 01-2-1.8z"/><path d="M8.5 7V5.5a3.5 3.5 0 017 0V7"/></svg><span class="badge" id="cartN">3</span></button>
+        <button aria-label="Chat" onclick="toast('Chat kosong, penjualnya belum bales')"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H8l-5 3 1.3-4.5A8 8 0 1121 12z"/></svg></button>
+        <button aria-label="Akun" onclick="toast('Masuk / Daftar')"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.7 4.1-5.4 7.5-5.4S18.1 16.3 19.5 20"/></svg></button>
+      </nav>
+    </div>
+    <div class="hints">
+      <a href="#">Gratis ongkir</a><a href="#">Sepatu lokal</a><a href="#">Serum BPOM</a>
+      <a href="#">Kipas portable</a><a href="#">Keyboard mekanik</a><a href="#">Kursi kerja</a><a href="#">Tumbler vakum</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="hero">
+  <canvas id="gl"></canvas>
+  <div class="hero-copy">
+    <div class="wrap">
+      <span class="eyebrow"><i class="dot"></i>Rata-rata sampai 1,4 hari</span>
+      <h1>Tempat jualan buat <em>12.400 toko kecil</em> di 214 kota.</h1>
+      <p class="sub">Penjualnya kirim sendiri dari kota kamu, jadi paketnya nggak mampir gudang mana-mana dulu. Kalau ragu, bayar aja pas barangnya udah di tangan.</p>
+      <div class="cta">
+        <a class="btn btn-1" href="#flash">Lihat Flash Sale
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-2" href="#jual">Buka toko sendiri</a>
+      </div>
+    </div>
+  </div>
+  <div class="hero-ui">
+    <div class="stage-label" id="stg">
+      <div class="wrap">
+        <div class="stg on"><b>Dipesan</b><i>Toko dapat notifnya langsung</i></div>
+        <div class="stg"><b>Dikemas</b><i>Difoto dulu sebelum dilakban</i></div>
+        <div class="stg"><b>Dikirim</b><i>Nomor resi masuk ke chat</i></div>
+        <div class="stg"><b>Sampai</b><i>Bayar ke kurir di depan pintu</i></div>
+      </div>
+    </div>
+    <div class="scroll-tip" id="tip">SCROLL<span></span></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="sect rv" style="padding-top:36px">
+    <div class="card cats">
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H4z M2 19h20"/></svg></span><span>Elektronik</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3l4 2 4-2 3 4-2.5 2V21H7.5V9L5 7z"/></svg></span><span>Fashion Pria</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 6-4 12-4-12z"/></svg></span><span>Fashion Wanita</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4a3 3 0 01-1 2v12H10V9a3 3 0 01-1-2z"/></svg></span><span>Kecantikan</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg></span><span>Rumah Tangga</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c3 3 3 15 0 18"/></svg></span><span>Hobi & Olahraga</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v8a3 3 0 003 3v7 M8 3v8 M17 3c2 0 3 2 3 5s-1 4-2 4v9"/></svg></span><span>Makanan</span></div>
+      <div class="cat"><span class="cat-ic"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l2-5h10l2 5v5H5z M7 18v2 M17 18v2"/></svg></span><span>Otomotif</span></div>
+    </div>
+  </section>
+
+  <section class="sect rv" id="flash" style="padding-top:0">
+    <div class="flash">
+      <div class="flash-top">
+        <span class="flash-ttl"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>Flash Sale</span>
+        <div class="clock"><small>Berakhir dalam</small>
+          <span class="tick" id="h">01</span><span class="tick" id="m">45</span><span class="tick" id="s">09</span></div>
+      </div>
+      <div class="grid">
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=420&h=420&fit=crop&q=72" alt="Sepatu Running Pria Ringan Anti Slip Original" loading="lazy">
+          <span class="disc">-46%</span><span class="tag-cod">COD</span></div>
+        <p class="p-nm">Sepatu Running Pria Ringan Anti Slip Original</p>
+        <div class="p-pr">Rp189.000<span class="p-was">Rp349.000</span></div>
+        <div class="p-bar"><i style="width:78%"></i></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 1,2rb terjual</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=420&h=420&fit=crop&q=72" alt="Headphone Bluetooth ANC Bass Deep Garansi 1 Th" loading="lazy">
+          <span class="disc">-40%</span><span class="tag-cod">COD</span></div>
+        <p class="p-nm">Headphone Bluetooth ANC Bass Deep Garansi 1 Th</p>
+        <div class="p-pr">Rp274.000<span class="p-was">Rp459.000</span></div>
+        <div class="p-bar"><i style="width:62%"></i></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.8 · 842 terjual</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=420&h=420&fit=crop&q=72" alt="Jam Tangan Pria Kulit Asli Water Resistant" loading="lazy">
+          <span class="disc">-42%</span><span class="tag-cod">COD</span></div>
+        <p class="p-nm">Jam Tangan Pria Kulit Asli Water Resistant</p>
+        <div class="p-pr">Rp158.000<span class="p-was">Rp275.000</span></div>
+        <div class="p-bar"><i style="width:91%"></i></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.7 · 2,4rb terjual</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=420&h=420&fit=crop&q=72" alt="Tas Selempang Kulit Sapi Muat Tablet 11 Inch" loading="lazy">
+          <span class="disc">-44%</span><span class="tag-cod">COD</span></div>
+        <p class="p-nm">Tas Selempang Kulit Sapi Muat Tablet 11 Inch</p>
+        <div class="p-pr">Rp215.000<span class="p-was">Rp390.000</span></div>
+        <div class="p-bar"><i style="width:54%"></i></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 517 terjual</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=420&h=420&fit=crop&q=72" alt="Teko Listrik 1.8L Stainless Auto Off" loading="lazy">
+          <span class="disc">-40%</span><span class="tag-cod">COD</span></div>
+        <p class="p-nm">Teko Listrik 1.8L Stainless Auto Off</p>
+        <div class="p-pr">Rp119.000<span class="p-was">Rp199.000</span></div>
+        <div class="p-bar"><i style="width:88%"></i></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.8 · 3,1rb terjual</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=420&h=420&fit=crop&q=72" alt="Keyboard Mekanik 87 Key Hot Swap RGB" loading="lazy">
+          <span class="disc">-40%</span><span class="tag-cod">COD</span></div>
+        <p class="p-nm">Keyboard Mekanik 87 Key Hot Swap RGB</p>
+        <div class="p-pr">Rp329.000<span class="p-was">Rp549.000</span></div>
+        <div class="p-bar"><i style="width:41%"></i></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 394 terjual</div>
+      </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect rv">
+    <div class="sect-h">
+      <div><h2>Toko yang lagi ramai</h2><p>Rating di atas 4,8 dan balas chat di bawah 10 menit</p></div>
+      <a href="#">Semua toko</a>
+    </div>
+    <div class="sellers">
+      <a class="card slr" href="#">
+        <span class="slr-av"><img src="https://images.unsplash.com/photo-1560769629-975ec94e6a86?w=200&h=200&fit=crop&q=70" alt="" loading="lazy"></span>
+        <span><b>Rumah Sepatu Cibaduyut <svg viewBox="0 0 24 24"><path d="M12 2l2.2 4.6 5 .6-3.6 3.5.9 5-4.5-2.5L7.5 15.7l.9-5L4.8 7.2l5-.6z"/></svg></b><i>Bandung · 4.9 · 12rb produk</i></span>
+        <span class="slr-go">Kunjungi</span>
+      </a>
+      <a class="card slr" href="#">
+        <span class="slr-av"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=200&h=200&fit=crop&q=70" alt="" loading="lazy"></span>
+        <span><b>Griya Elektronik Jaya <svg viewBox="0 0 24 24"><path d="M12 2l2.2 4.6 5 .6-3.6 3.5.9 5-4.5-2.5L7.5 15.7l.9-5L4.8 7.2l5-.6z"/></svg></b><i>Jakarta Barat · 4.8 · 3,4rb produk</i></span>
+        <span class="slr-go">Kunjungi</span>
+      </a>
+      <a class="card slr" href="#">
+        <span class="slr-av"><img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=200&h=200&fit=crop&q=70" alt="" loading="lazy"></span>
+        <span><b>Toko Kain Pasar Baru <svg viewBox="0 0 24 24"><path d="M12 2l2.2 4.6 5 .6-3.6 3.5.9 5-4.5-2.5L7.5 15.7l.9-5L4.8 7.2l5-.6z"/></svg></b><i>Bandung · 4.9 · 890 produk</i></span>
+        <span class="slr-go">Kunjungi</span>
+      </a>
+      <a class="card slr" href="#">
+        <span class="slr-av"><img src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=200&h=200&fit=crop&q=70" alt="" loading="lazy"></span>
+        <span><b>Dapur Nusantara <svg viewBox="0 0 24 24"><path d="M12 2l2.2 4.6 5 .6-3.6 3.5.9 5-4.5-2.5L7.5 15.7l.9-5L4.8 7.2l5-.6z"/></svg></b><i>Sidoarjo · 4.8 · 1,7rb produk</i></span>
+        <span class="slr-go">Kunjungi</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="sect rv">
+    <div class="sect-h">
+      <div><h2>Kayaknya kamu suka ini</h2><p>Nyambung sama yang tadi kamu buka</p></div>
+      <a href="#">Muat lebih</a>
+    </div>
+    <div class="grid g5">
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1556228720-195a672e8a03?w=420&h=420&fit=crop&q=72" alt="Serum Vitamin C 20% Brightening 30ml BPOM" loading="lazy">
+          <span class="disc">-38%</span></div>
+        <p class="p-nm">Serum Vitamin C 20% Brightening 30ml BPOM</p>
+        <div class="p-pr">Rp89.000<span class="p-was">Rp145.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 5,8rb terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Bekasi</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=420&h=420&fit=crop&q=72" alt="Kaos Katun Combed 30s Unisex Oversize" loading="lazy">
+          <span class="disc">-34%</span></div>
+        <p class="p-nm">Kaos Katun Combed 30s Unisex Oversize</p>
+        <div class="p-pr">Rp65.000<span class="p-was">Rp99.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.8 · 12rb terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Bandung</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=420&h=420&fit=crop&q=72" alt="Speaker Bluetooth Portable Waterproof IPX7" loading="lazy">
+          <span class="disc">-42%</span></div>
+        <p class="p-nm">Speaker Bluetooth Portable Waterproof IPX7</p>
+        <div class="p-pr">Rp167.000<span class="p-was">Rp289.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.7 · 731 terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Semarang</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=420&h=420&fit=crop&q=72" alt="Blender Portable 400ml USB Rechargeable" loading="lazy">
+          <span class="disc">-44%</span></div>
+        <p class="p-nm">Blender Portable 400ml USB Rechargeable</p>
+        <div class="p-pr">Rp98.000<span class="p-was">Rp175.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.8 · 2,2rb terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Depok</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=420&h=420&fit=crop&q=72" alt="Kursi Kerja Ergonomis Sandaran Jaring" loading="lazy">
+          <span class="disc">-40%</span></div>
+        <p class="p-nm">Kursi Kerja Ergonomis Sandaran Jaring</p>
+        <div class="p-pr">Rp685.000<span class="p-was">Rp1.150.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 188 terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Jakarta Timur</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=420&h=420&fit=crop&q=72" alt="Lampu Meja LED Dimmer 3 Mode Jepit" loading="lazy">
+          <span class="disc">-44%</span></div>
+        <p class="p-nm">Lampu Meja LED Dimmer 3 Mode Jepit</p>
+        <div class="p-pr">Rp72.000<span class="p-was">Rp129.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.7 · 1,6rb terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Sidoarjo</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=420&h=420&fit=crop&q=72" alt="Tumbler Vakum 500ml Tahan Panas 12 Jam" loading="lazy">
+          <span class="disc">-42%</span></div>
+        <p class="p-nm">Tumbler Vakum 500ml Tahan Panas 12 Jam</p>
+        <div class="p-pr">Rp78.000<span class="p-was">Rp135.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 4,3rb terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Solo</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=420&h=420&fit=crop&q=72" alt="Kipas Angin Lipat Portable 4000mAh" loading="lazy">
+          <span class="disc">-40%</span></div>
+        <p class="p-nm">Kipas Angin Lipat Portable 4000mAh</p>
+        <div class="p-pr">Rp112.000<span class="p-was">Rp189.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.6 · 967 terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Malang</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=420&h=420&fit=crop&q=72" alt="Mug Keramik Custom Nama 350ml" loading="lazy">
+          <span class="disc">-38%</span></div>
+        <p class="p-nm">Mug Keramik Custom Nama 350ml</p>
+        <div class="p-pr">Rp42.000<span class="p-was">Rp68.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.8 · 8,1rb terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Klaten</div>
+      </article>
+      <article class="p" data-add>
+        <div class="p-img"><img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=420&h=420&fit=crop&q=72" alt="Kamera Mirrorless Bekas Mulus + Lensa Kit" loading="lazy">
+          <span class="disc">-37%</span></div>
+        <p class="p-nm">Kamera Mirrorless Bekas Mulus + Lensa Kit</p>
+        <div class="p-pr">Rp4.250.000<span class="p-was">Rp6.800.000</span></div>
+        <div class="p-meta"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5 4.9 1.3 7-6.3-3.5L5.7 21 7 14.2 2 9.3l7-.8z"/></svg>4.9 · 63 terjual</div>
+        <div class="p-loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Jakarta Selatan</div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<div class="band rv" id="jual">
+  <div class="wrap band-in">
+    <div class="tr"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      <div><b>Uang ditahan dulu</b><p>Duitnya nyangkut di kami sampai kamu pencet tombol terima.</p></div></div>
+    <div class="tr"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+      <div><b>Bayar di tempat</b><p>COD jalan di 214 kota. Nggak ada biaya tambahan.</p></div></div>
+    <div class="tr"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3.2-6.9"/><path d="M21 4v5h-5"/></svg>
+      <div><b>Retur 7 hari</b><p>Barangnya beda dari foto? Ongkir baliknya kami yang bayar.</p></div></div>
+    <div class="tr"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H8l-5 3 1.3-4.5A8 8 0 1121 12z"/></svg>
+      <div><b>Chat langsung</b><p>Yang jawab soal stok dan ukuran orangnya sendiri.</p></div></div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="f-grid">
+      <div class="f-brand">
+        <a class="logo" href="#"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.4 12.2a2 2 0 01-2 1.8H7.4a2 2 0 01-2-1.8z"/><path d="M8.5 7V5.5a3.5 3.5 0 017 0V7"/></svg></span><span class="logo-txt">tokolokal</span></a>
+        <p>Ini prototipe desain. Produk, harga, dan nama tokonya karangan semua, jadi tombolnya nggak beneran memproses apa pun.</p>
+      </div>
+      <div class="f-col"><h4>BELANJA</h4><a href="#">Kategori</a><a href="#">Flash sale</a><a href="#">Gratis ongkir</a><a href="#">Cek resi</a></div>
+      <div class="f-col"><h4>JUAL</h4><a href="#">Buka toko</a><a href="#">Biaya penjual</a><a href="#">Panduan foto</a><a href="#">Pusat penjual</a></div>
+      <div class="f-col"><h4>BANTUAN</h4><a href="#">Cara pesan</a><a href="#">Pengembalian</a><a href="#">Metode bayar</a><a href="#">Hubungi kami</a></div>
+    </div>
+    <div class="f-btm"><span>© 2026 Tokolokal · prototipe UI</span><span>Three.js + CSS, satu file HTML, tanpa framework</span></div>
+  </div>
+</footer>
+
+<nav class="tabbar">
+  <div class="tabbar-in">
+    <a class="tb on" href="#"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg>Beranda</a>
+    <a class="tb" href="#flash"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>Flash</a>
+    <a class="tb" href="#" onclick="return toast('Keranjang: 3 barang')"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.4 12.2a2 2 0 01-2 1.8H7.4a2 2 0 01-2-1.8z"/><path d="M8.5 7V5.5a3.5 3.5 0 017 0V7"/></svg>Keranjang</a>
+    <a class="tb" href="#" onclick="return toast('Masuk / Daftar')"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.7 4.1-5.4 7.5-5.4S18.1 16.3 19.5 20"/></svg>Akun</a>
+  </div>
+</nav>
+
+<div id="toast"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script>
+/* ---------- UI bits (non-3D) ---------- */
+function toast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(window.__tt);window.__tt=setTimeout(function(){t.classList.remove('show')},1900);
+  return false;
+}
+document.querySelectorAll('[data-add]').forEach(function(c){
+  c.addEventListener('click',function(){
+    var n=document.getElementById('cartN');
+    n.textContent=parseInt(n.textContent,10)+1;
+    toast('Masuk keranjang: '+c.querySelector('.p-nm').textContent.slice(0,28)+'…');
+  });
+});
+/* countdown */
+(function(){
+  var end=Date.now()+(1*3600+45*60+9)*1000;
+  var H=document.getElementById('h'),M=document.getElementById('m'),S=document.getElementById('s');
+  function p(n){return String(n).padStart(2,'0')}
+  (function tk(){
+    var d=Math.max(0,end-Date.now())/1000|0;
+    H.textContent=p(d/3600|0);M.textContent=p((d%3600)/60|0);S.textContent=p(d%60);
+    setTimeout(tk,1000);
+  })();
+})();
+/* reveal */
+var io=new IntersectionObserver(function(es){
+  es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})
+},{threshold:.08});
+document.querySelectorAll('.rv').forEach(function(e){io.observe(e)});
+/* sticky header shadow */
+addEventListener('scroll',function(){
+  document.getElementById('top').classList.toggle('stuck',scrollY>8);
+},{passive:true});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv = document.getElementById('gl');
+const hero = document.getElementById('hero');
+
+const renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(34, 1, .1, 100);
+cam.position.set(3.2, 2.0, 5.4);
+cam.lookAt(0, .25, 0);
+
+/* realistic indirect light from a room probe */
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+
+const key = new THREE.DirectionalLight(0xfff8f0, 2.45);
+key.position.set(4, 6.5, 3.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.near = 1; key.shadow.camera.far = 22;
+key.shadow.camera.left=-4; key.shadow.camera.right=4;
+key.shadow.camera.top=4; key.shadow.camera.bottom=-4;
+key.shadow.bias = -0.0012;
+key.shadow.radius = 3;
+scene.add(key);
+scene.add(new THREE.DirectionalLight(0xbcd4ff, .5).translateX(-5).translateY(2).translateZ(-4));
+
+/* ---- procedural cardboard texture ---- */
+function cardboard(){
+  const c=document.createElement('canvas'); c.width=c.height=512;
+  const x=c.getContext('2d');
+  x.fillStyle='#c08b56'; x.fillRect(0,0,512,512);
+  const d=x.getImageData(0,0,512,512), a=d.data;
+  for(let i=0;i<a.length;i+=4){
+    const n=(Math.random()-.5)*26;
+    a[i]+=n; a[i+1]+=n*.95; a[i+2]+=n*.8;
+  }
+  x.putImageData(d,0,0);
+  x.globalAlpha=.09; x.strokeStyle='#8a5c30'; x.lineWidth=1;
+  for(let i=0;i<512;i+=4){x.beginPath();x.moveTo(0,i);x.lineTo(512,i);x.stroke();}
+  x.globalAlpha=.05;
+  for(let i=0;i<512;i+=13){x.beginPath();x.moveTo(i,0);x.lineTo(i,512);x.stroke();}
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  return t;
+}
+const cbMap = cardboard();
+const cardMat = new THREE.MeshPhysicalMaterial({
+  map:cbMap, color:0xffffff, roughness:.88, metalness:0,
+  sheen:.25, sheenColor:0xd8a877, clearcoat:0
+});
+const cardMatIn = new THREE.MeshPhysicalMaterial({map:cbMap,color:0xbe8a58,roughness:.95,metalness:0,side:THREE.DoubleSide});
+
+/* ---- group: the parcel ---- */
+const parcel = new THREE.Group();
+scene.add(parcel);
+
+const W=1.55,H=1.02,D=1.15;
+const T=.035;               /* board thickness */
+
+/* ---- body built from 4 walls + a floor, so the box is genuinely hollow ---- */
+const box = new THREE.Group();
+function wall(w,h,d,x,y,z){
+  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,.012), cardMat);
+  m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; box.add(m); return m;
+}
+wall(W,H,T,        0,0, D/2-T/2);      /* front  */
+wall(W,H,T,        0,0,-D/2+T/2);      /* back   */
+wall(T,H,D-2*T,  W/2-T/2,0,0);         /* right  */
+wall(T,H,D-2*T, -W/2+T/2,0,0);         /* left   */
+wall(W-2*T,T,D-2*T, 0,-H/2+T/2,0);     /* floor  */
+
+/* dark inner liner so the opening reads as depth, not a lid */
+const innerMat=new THREE.MeshStandardMaterial({color:0x5a3c22,roughness:1,side:THREE.BackSide});
+const inner=new THREE.Mesh(new THREE.BoxGeometry(W-2.05*T,H-1.05*T,D-2.05*T),innerMat);
+inner.position.y=-.004; box.add(inner);
+
+parcel.add(box);
+
+/* flaps hinge exactly on the top edges, same cardboard as the body */
+const flapMat=new THREE.MeshPhysicalMaterial({
+  map:cbMap,color:0xf0f0f0,roughness:.9,metalness:0,
+  sheen:.2,sheenColor:0xd8a877,side:THREE.DoubleSide
+});
+function flap(w,h,px,pz,axis){
+  const piv=new THREE.Group();
+  piv.position.set(px, H/2-.014, pz);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,.030,h), flapMat);
+  m.castShadow=true; m.receiveShadow=true;
+  /* shift so the hinge sits on the pivot, never past the box edge */
+  m.position.set(axis==='x'?(px>0?-w/2:w/2):0, 0, axis==='z'?(pz>0?-h/2:h/2):0);
+  piv.add(m); parcel.add(piv);
+  return piv;
+}
+const fL=flap(W/2-.03,D-.06,  W/2,0,'x');
+const fR=flap(W/2-.03,D-.06, -W/2,0,'x');
+const fF=flap(W-.06, D/2-.03, 0, D/2,'z');
+const fB=flap(W-.06, D/2-.03, 0,-D/2,'z');
+
+/* tape strip */
+const tapeMat=new THREE.MeshPhysicalMaterial({color:0xe8dcc4,roughness:.35,metalness:0,clearcoat:.6,clearcoatRoughness:.25,transparent:true,opacity:0});
+const tape=new THREE.Mesh(new THREE.BoxGeometry(W+.05,.010,.19),tapeMat);
+tape.position.set(0,H/2+.012,0); tape.castShadow=false; parcel.add(tape);
+
+/* shipping label */
+const labMat=new THREE.MeshStandardMaterial({color:0xfbf7f0,roughness:.72,transparent:true,opacity:0});
+const bcMat=new THREE.MeshBasicMaterial({color:0x1b1b1f,transparent:true,opacity:0});
+const labelGrp=new THREE.Group();
+const label=new THREE.Mesh(new THREE.PlaneGeometry(.50,.32),labMat);
+labelGrp.add(label);
+for(let i=0;i<13;i++){
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(.007+Math.random()*.011,.085),bcMat);
+  b.position.set(-.20+i*.032,-.095,.002); labelGrp.add(b);
+}
+for(let i=0;i<2;i++){
+  const l=new THREE.Mesh(new THREE.PlaneGeometry(.34-i*.10,.022),bcMat);
+  l.position.set(-.05-i*.05,.075-i*.045,.002); labelGrp.add(l);
+}
+labelGrp.position.set(.30,.02,D/2+.006); parcel.add(labelGrp);
+
+/* second label on the top face so one is always readable while it spins */
+const labelTop=labelGrp.clone(true);
+labelTop.traverse(function(o){ if(o.material) o.material=o.material.clone(); });
+labelTop.rotation.x=-Math.PI/2;
+labelTop.position.set(-.34,H/2+.006,.02);
+labelTop.scale.setScalar(.86);
+parcel.add(labelTop);
+const topMats=[]; labelTop.traverse(function(o){ if(o.material) topMats.push(o.material); });
+
+/* three little goods that rise out at the end */
+const goodsCol=[0x1257d6,0x14b8a6,0xf59e0b];
+const goods=goodsCol.map((c,i)=>{
+  const m=new THREE.Mesh(new RoundedBoxGeometry(.40,.40,.40,3,.06),
+    new THREE.MeshPhysicalMaterial({color:c,roughness:.30,metalness:.05,clearcoat:.55,transparent:true,opacity:0}));
+  m.castShadow=true; m.position.set((i-1)*.46,0,0); m.scale.setScalar(0); parcel.add(m);
+  return m;
+});
+
+/* floor that only catches shadow */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.ShadowMaterial({opacity:.17}));
+floor.rotation.x=-Math.PI/2; floor.position.y=-H/2-.02; floor.receiveShadow=true;
+scene.add(floor);
+
+/* ---------- scroll driving ---------- */
+let target=0, cur=0;
+function readScroll(){
+  const r=hero.getBoundingClientRect();
+  const span=hero.offsetHeight-innerHeight;
+  target=Math.min(1,Math.max(0,(-r.top)/span));
+}
+addEventListener('scroll',readScroll,{passive:true});
+addEventListener('resize',()=>{resize();readScroll()});
+readScroll();
+
+const stgs=[...document.querySelectorAll('#stg .stg')];
+const copyEl=document.querySelector('.hero-copy');
+const tip=document.getElementById('tip');
+let lastStage=-1;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const seg=(p,a,b)=>Math.min(1,Math.max(0,(p-a)/(b-a)));
+
+function resize(){
+  const w=cv.clientWidth||innerWidth, h=innerHeight;
+  renderer.setSize(w,h,false);
+  cam.aspect=w/h; cam.updateProjectionMatrix();
+}
+resize();
+
+let t0=performance.now();
+let heroVisible=true;
+function frame(now){
+  const dt=Math.min(.05,(now-t0)/1000); t0=now;
+  /* hero off-screen: keep the rAF alive but skip simulation + draw */
+  if(!heroVisible){requestAnimationFrame(frame);return}
+  cur += (target-cur) * (reduce?1:Math.min(1,dt*7.5));
+  const p=cur;
+
+  /* stage 1 — assemble & present (scale the WHOLE group so flaps stay hinged) */
+  const s1=ease(seg(p,0,.26));
+  parcel.scale.setScalar(.92+.24*s1);
+  parcel.position.y=(1-s1)*.55;
+  parcel.rotation.y=-0.9 + p*Math.PI*1.65;
+
+  /* stage 2 — flaps close, tape + label */
+  const s2=ease(seg(p,.26,.52));
+  const open=(1-s2)*Math.PI*0.60;
+  fL.rotation.z=-open; fR.rotation.z=open;
+  fF.rotation.x=open;  fB.rotation.x=-open;
+  tapeMat.opacity=seg(p,.42,.55);
+  labMat.opacity=bcMat.opacity=seg(p,.46,.58);
+  const lo=seg(p,.46,.58); topMats.forEach(function(m){m.opacity=lo});
+
+  /* stage 3 — in transit: travel + bob + tilt */
+  const s3=seg(p,.52,.76);
+  parcel.position.x=Math.sin(s3*Math.PI)*0.80;
+  parcel.position.y+= s3>0 ? Math.sin(now/240)*.035*Math.sin(s3*Math.PI) : 0;
+  parcel.rotation.z=Math.sin(s3*Math.PI)*.14;
+
+  /* stage 4 — arrived: reopen, goods rise */
+  const s4=ease(seg(p,.78,1));
+  if(s4>0){
+    const o4=Math.PI*0.78*s4;
+    fL.rotation.z=-o4; fR.rotation.z=o4; fF.rotation.x=o4; fB.rotation.x=-o4;
+    tapeMat.opacity=Math.max(0,1-s4*2.4);
+    topMats.forEach(function(m){m.opacity=Math.max(0,1-s4*2.4)});
+    goods.forEach((g,i)=>{
+      const k=Math.min(1,Math.max(0,(s4-i*.12)/.6));
+      g.scale.setScalar(k*0.95);
+      g.material.opacity=k;
+      g.position.y=-.05+k*(0.90+i*.13);
+      g.rotation.y=k*2.2+i; g.rotation.x=k*.7;
+    });
+  }
+
+  /* camera: keep the parcel in the right half on desktop so it never
+     collides with the headline; centre it on narrow screens */
+  const wide = cv.clientWidth > 900;
+  /* push the parcel into the right half early, then ease it back so the
+     travel stage never runs past the viewport edge */
+  const bias = wide ? (-1.05 + 0.30*p) : 0;
+  const zoom = ease(seg(p,.6,1));
+  cam.position.set(3.0-0.6*ease(seg(p,.3,1)), 2.30+.26*ease(seg(p,.5,1)), 5.75-0.45*zoom);
+  cam.lookAt(bias + parcel.position.x*.28, (wide?-.30:-.18) + .34*ease(seg(p,.80,1)), 0);
+
+  /* stage labels + tip */
+  const st=p<.26?0:p<.52?1:p<.78?2:3;
+  if(st!==lastStage){stgs.forEach((e,i)=>e.classList.toggle('on',i===st));lastStage=st}
+  if(tip) tip.style.opacity = p>.04?0:1;
+  if(copyEl){
+    const f=1-Math.min(1,Math.max(0,(p-.13)/.15));
+    copyEl.style.opacity=f;
+    copyEl.style.transform='translateY('+(-26*(1-f))+'px)';
+  }
+
+  renderer.render(scene,cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* stop rendering entirely once the hero is scrolled past — the rest of the
+   page is plain DOM and does not need a 60fps WebGL loop behind it */
+new IntersectionObserver(es=>{heroVisible=es[0].isIntersecting},{threshold:0})
+  .observe(document.querySelector('.hero'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)t0=performance.now()});
+</script>
+</body>
+</html>
